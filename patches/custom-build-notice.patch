@@ -1,0 +1,15 @@
+diff --git a/src/rufus.c b/src/rufus.c
+index c77e4fa..e3c000c 100755
+--- a/src/rufus.c
++++ b/src/rufus.c
+@@ -3773,9 +3773,7 @@ relaunch:
+ 		WriteSettingStr(SETTING_LOCALE, selected_locale->txt[0]);
+ 
+ 	if (!vc) {
+-		if (MessageBoxExU(NULL, lmprintf(MSG_296), lmprintf(MSG_295),
+-			MB_YESNO | MB_ICONWARNING | MB_IS_RTL | MB_SYSTEMMODAL, selected_langid) != IDYES)
+-			goto out;
++		uprintf("Custom Rufus build by emmettlu.");
+ 		vc = TRUE;
+ 	}
+ 

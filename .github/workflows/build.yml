@@ -19,13 +19,21 @@ jobs:
       run:
         shell: cmd
     env:
-      _CL_: /arch:${{ matrix.isa }}
+      _CL_: /arch:${{ matrix.isa }} /Os
       PROJECT_REPOSITORY: pbatard/rufus
       PROJECT_VERSION: v3.22
       PROJECT_PATH: rufus
       PROJECT_BIN: rufus
 
     steps:
+      - name: Enable long paths
+        run: |
+          git config --system core.longpaths true || exit /b 1
+          reg add HKLM\SYSTEM\CurrentControlSet\Control\FileSystem /v LongPathsEnabled /t REG_DWORD /d 1 /f
+
+      - name: Check out build configuration
+        uses: actions/checkout@v6
+
       - name: Set up MSBuild
         uses: microsoft/setup-msbuild@v3
         with:
@@ -37,14 +45,12 @@ jobs:
           version: 10.0.19041.0
 
       - name: Set up MSVC
-        uses: emmettlu/setup-msvc@v2
+        uses: emmettlu/setup-msvc@v3
         with:
           version: 143
+          prefer-size: true
 
-      - name: Checkout build patches
-        uses: actions/checkout@v6
-
-      - name: Checkout ${{ env.PROJECT_PATH }}
+      - name: Check out ${{ env.PROJECT_PATH }}
         uses: actions/checkout@v6
         with:
           repository: ${{ env.PROJECT_REPOSITORY }}
@@ -60,17 +66,24 @@ jobs:
         run: |
           msbuild rufus.sln ^
             /p:Platform=x64 ^
+            /p:CLToolPath="%FILTERED_TOOLS%\x64" ^
             /p:PlatformToolset=%PlatformToolset% ^
             /p:VCToolsVersion=%VCToolsVersion% ^
             /p:VCToolsInstallDir=%VCToolsInstallDir% ^
             /p:WindowsTargetPlatformVersion=%UCRTVersion% ^
             /p:WholeProgramOptimization=true ^
-            /p:Optimization=MinSpace ^
+            /p:FavorSizeOrSpeed=Size ^
             /p:FunctionLevelLinking=true ^
             /p:Configuration=Release
 
+      - name: Verify binaries
+        uses: emmettlu/setup-msvc/verify@v3
+        with:
+          files: |
+            ${{ env.PROJECT_PATH }}/x64/Release/rufus.exe
+
       - name: Upload artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           if-no-files-found: error
           name: ${{ env.PROJECT_BIN }}_${{ runner.os }}-${{ matrix.isa }}
